@@ -9,7 +9,7 @@ export const FIREBASE = {
 
 // Schritt 4: Adresse des Cloudflare-Workers, z. B. 'https://wir-zwei-push.DEINNAME.workers.dev' (ohne / am Schluss).
 // Leer lassen = App läuft ohne Push.
-export const WORKER_URL = '';
+export const WORKER_URL = 'https://wir-zwei-push.asdfghjkl-fuchs.workers.dev';
 
 // Öffentlicher Push-Schlüssel (passt zum geheimen Schlüssel in worker/GEHEIM-vapid.txt).
 export const VAPID_PUBLIC = 'BDYQ0eNDvMEy9WftCbcR72lyle-jgLf17JpTERZDxq2FDN2xups6ZcAkDhxdEHz0YzJMTnD9v5SvRHpU6JGco7E';
