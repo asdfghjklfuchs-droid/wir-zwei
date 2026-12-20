@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="de-CH" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wir zwei</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Wir zwei">
+<meta name="theme-color" content="#eef0f7">
+<script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'auto';</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "firebase/app": "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js",
+  "firebase/firestore": "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"
+} }
+</script>
+<style>
+  :root {
+    --bg:#eef0f7; --paper:#fff; --ink:#1e1a33; --soft:#6b6785; --line:#dcdde9; --tile:#eef0f7;
+    --strong:#1e1a33; --on-strong:#fff; --on-strong-soft:#c9c5dd;
+    --jason:#236b35; --michelle:#e36d12; --done:#10a38a; --bad:#c62f2f; --due-bg:#fff1d6; --due-ink:#8a5a00;
+    --r-lg:22px; --r-sm:12px; color-scheme:light;
+    font-family:'Bricolage Grotesque', -apple-system, system-ui, sans-serif;
+  }
+  html[data-theme=dark] {
+    --bg:#15131f; --paper:#1f1c2d; --ink:#ece9f7; --soft:#9b97b3; --line:#2f2b42; --tile:#2a2640;
+    --strong:#ece9f7; --on-strong:#15131f; --on-strong-soft:#4b4766;
+    --jason:#22783f; --michelle:#e4813a; --done:#3cc9a8; --bad:#ff6b6b; --due-bg:#3a2f12; --due-ink:#ffcf70; color-scheme:dark;
+  }
+  @media (prefers-color-scheme: dark) { html[data-theme=auto] {
+    --bg:#15131f; --paper:#1f1c2d; --ink:#ece9f7; --soft:#9b97b3; --line:#2f2b42; --tile:#2a2640;
+    --strong:#ece9f7; --on-strong:#15131f; --on-strong-soft:#4b4766;
+    --jason:#22783f; --michelle:#e4813a; --done:#3cc9a8; --bad:#ff6b6b; --due-bg:#3a2f12; --due-ink:#ffcf70; color-scheme:dark;
+  } }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-size:16px; line-height:1.45;
+         padding:env(safe-area-inset-top) 0 calc(160px + env(safe-area-inset-bottom)); } /* Platz, damit der +-Knopf nichts verdeckt */
+  .hidden { display:none !important; }
+  button, input, textarea { font:inherit; color:inherit; }
+  :focus-visible { outline:3px solid var(--ink); outline-offset:2px; }
+  .c-jason { color:var(--jason); } .c-michelle { color:var(--michelle); }
+
+  /* Kopf */
+  .top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:22px 20px 6px; }
+  h1 { font-size:38px; line-height:1.02; letter-spacing:-.02em; font-weight:800; margin:0; font-variation-settings:'opsz' 96; overflow-wrap:anywhere; }
+  .sub { color:var(--soft); margin:8px 0 0; font-size:15px; }
+  .pair { display:flex; margin-top:4px; flex:none; }
+  .dot { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; color:#fff; font-weight:700; font-size:19px; line-height:1; border:3px solid var(--bg); }
+  button.pair { border:0; background:none; padding:0; cursor:pointer; }
+  .dot { overflow:hidden; } .dot img.av { width:100%; height:100%; display:block; transform:translateY(6%) scale(1.06); }
+  .dot + .dot { margin-left:-10px; }
+  .dot.jason { background:var(--jason); } .dot.michelle { background:var(--michelle); }
+  .dot.me { box-shadow:0 0 0 2px var(--ink); z-index:1; }
+  .back { display:inline-flex; align-items:center; gap:6px; margin:16px 14px 0; padding:10px 18px 10px 12px; border:0; border-radius:999px;
+          background:var(--paper); color:var(--ink); font-weight:700; font-size:17px; cursor:pointer; }
+  .back svg { width:22px; height:22px; stroke:currentColor; stroke-width:2.6; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .c-bad { color:var(--bad) !important; }
+  .chip.red { background:var(--bad); color:#fff; font-weight:600; }
+  .row.is-later { opacity:.6; }
+  .rowbtn { flex:none; border:0; border-radius:999px; padding:7px 12px; font-weight:700; font-size:13.5px; cursor:pointer; background:var(--tile); color:var(--ink); }
+  .rowbtn.ok { background:var(--done); color:#fff; }
+  .inline { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; font-weight:600; }
+  .inline select.field { width:auto; padding:9px 10px; }
+  .row.is-skip .title { text-decoration:line-through; color:var(--soft); }
+
+  h2 { font-size:15px; font-weight:600; color:var(--soft); margin:22px 22px 8px; }
+
+  /* Listen */
+  .list { list-style:none; margin:0 14px; padding:4px 0; background:var(--paper); border-radius:var(--r-lg); }
+  .list:empty { display:none; }
+  .empty { margin:10px 22px; color:var(--soft); }
+  .row { display:flex; gap:12px; align-items:center; padding:12px 14px; position:relative; }
+  .row + .row::before { content:""; position:absolute; top:0; left:70px; right:14px; border-top:1px solid var(--line); }
+  .list.plain .row + .row::before { left:58px; }
+  .row .body { flex:1; min-width:0; text-align:left; background:none; border:0; padding:0; cursor:pointer; align-self:stretch; display:flex; flex-direction:column; justify-content:center; }
+  .title { font-weight:600; font-size:17px; display:block; overflow-wrap:anywhere; line-height:1.3; }
+  .note { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-line; color:var(--soft); font-size:14.5px; margin-top:2px; }
+  .meta { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; font-size:13px; color:var(--soft); align-items:center; }
+  .chip { background:var(--tile); border-radius:999px; padding:2px 9px; white-space:nowrap; }
+  .chip.due { background:var(--due-bg); color:var(--due-ink); }
+  .row.is-done .title { text-decoration:line-through; text-decoration-thickness:2px; color:var(--soft); }
+  .row.is-done .icon { opacity:.5; }
+
+  .icon { flex:none; width:46px; height:46px; border-radius:14px; background:var(--tile); display:grid; place-items:center; font-size:24px; align-self:center; }
+
+  .check { flex:none; width:34px; height:34px; border-radius:50%; border:2.5px solid currentColor; background:none; padding:0;
+           display:grid; place-items:center; cursor:pointer; transition:background .15s, border-color .15s; }
+  .check svg { width:17px; height:17px; stroke:#fff; stroke-width:3; fill:none; opacity:0; }
+  .check.on { background:var(--done); border-color:var(--done); }
+  .check.on svg { opacity:1; }
+  .check.repeat { border-style:dashed; }
+  .check.sm { width:28px; height:28px; }
+  .x { flex:none; background:none; border:0; color:var(--soft); font-size:18px; padding:6px; cursor:pointer; }
+
+  /* Einkaufslisten */
+  .progress { height:6px; border-radius:3px; background:var(--tile); margin-top:8px; overflow:hidden; }
+  .progress i { display:block; height:100%; background:var(--done); border-radius:3px; }
+  .count { flex:none; font-weight:700; font-size:15px; color:var(--soft); }
+
+  /* Kalender */
+  .date { flex:none; width:46px; text-align:center; line-height:1; align-self:flex-start; padding-top:3px; }
+  .date b { display:block; font-size:26px; font-weight:800; }
+  .date span { font-size:12px; color:var(--soft); }
+  .date.today b { color:var(--bad); }
+
+  /* Geld */
+  .month { display:flex; align-items:center; gap:4px; margin:4px 14px 0; }
+  .month button { background:none; border:0; font-size:26px; color:var(--soft); padding:4px 12px; cursor:pointer; }
+  .month b { flex:1; text-align:center; font-size:17px; }
+  .hero { margin:6px 14px 0; padding:20px; border-radius:var(--r-lg); background:var(--strong); color:var(--on-strong); }
+  .hero .big { font-size:40px; font-weight:800; letter-spacing:-.02em; line-height:1; }
+  .hero p { margin:8px 0 0; color:var(--on-strong-soft); font-size:14.5px; }
+  .hero .meter { background:color-mix(in srgb, var(--on-strong) 18%, transparent); }
+  .meter { height:10px; border-radius:5px; background:var(--tile); margin-top:12px; overflow:hidden; display:flex; gap:2px; }
+  .meter i { display:block; height:100%; border-radius:5px; background:var(--done); }
+  .hero .meter i { background:var(--on-strong); }
+  .meter i.over, .hero .meter i.over { background:var(--bad); }
+  .catrow { padding:14px; }
+  .catrow + .catrow { border-top:1px solid var(--line); }
+  .catline { display:flex; justify-content:space-between; gap:10px; font-size:15px; }
+  .catline b { font-weight:600; }
+  .warn { color:var(--bad); font-weight:600; font-size:13.5px; margin-top:6px; }
+  .amount { font-weight:700; font-size:17px; white-space:nowrap; }
+
+  /* Eingaben */
+  .quick { display:flex; gap:8px; margin:12px 14px; }
+  .field { width:100%; border:1.5px solid var(--line); background:var(--paper); border-radius:var(--r-sm); padding:12px 14px; font-size:16px; }
+  .field:focus { border-color:var(--ink); outline:none; }
+  textarea.field { min-height:92px; resize:vertical; }
+  .btn { border:0; border-radius:var(--r-sm); padding:12px 18px; font-weight:700; background:var(--strong); color:var(--on-strong); cursor:pointer; }
+  .btn.ghost { background:none; color:var(--soft); font-weight:600; padding:10px 8px; }
+  .btn.danger { background:none; color:var(--bad); }
+  .linkbtn { background:none; border:0; color:var(--soft); font-weight:600; padding:6px 0; cursor:pointer; }
+  .linkbtn.danger { color:var(--bad); }
+
+  .fab { position:fixed; right:18px; bottom:calc(86px + env(safe-area-inset-bottom)); width:60px; height:60px; border-radius:50%;
+         border:0; background:var(--strong); color:var(--on-strong); font-size:32px; line-height:1; cursor:pointer; box-shadow:0 8px 24px rgba(0,0,0,.25); z-index:5; }
+
+  /* Blatt von unten */
+  .scrim { position:fixed; inset:0; background:rgba(10,8,20,.45); opacity:0; pointer-events:none; transition:opacity .2s; z-index:20; }
+  .sheet { position:fixed; left:0; right:0; bottom:0; z-index:21; background:var(--paper); border-radius:26px 26px 0 0;
+           padding:10px 18px calc(18px + env(safe-area-inset-bottom)); max-height:92vh; overflow:auto;
+           transform:translateY(105%); transition:transform .25s cubic-bezier(.2,.8,.2,1); }
+  body.sheet-open .scrim { opacity:1; pointer-events:auto; }
+  body.sheet-open .sheet { transform:none; }
+  .grab { width:40px; height:5px; border-radius:3px; background:var(--line); margin:0 auto 14px; }
+  .sheet h3 { font-size:24px; font-weight:800; margin:0 0 14px; }
+  .sheet label, .set label.lbl { display:block; font-size:14px; font-weight:600; color:var(--soft); margin:14px 0 6px; }
+  .seg { display:flex; background:var(--tile); border-radius:var(--r-sm); padding:4px; gap:4px; }
+  .seg input, .emojis input { position:absolute; opacity:0; pointer-events:none; }
+  .seg label { flex:1; margin:0 !important; text-align:center; padding:9px 4px; border-radius:9px; color:var(--ink) !important; font-weight:600; cursor:pointer; font-size:14.5px; }
+  .seg input:checked + label { background:var(--paper); box-shadow:0 1px 3px rgba(0,0,0,.18); }
+  .seg input:focus-visible + label, .emojis input:focus-visible + label { outline:3px solid var(--ink); }
+  .seg.five label { font-size:13px; padding:9px 2px; }
+  /* Mehrfachauswahl (Erinnern) */
+  .picks { display:flex; flex-wrap:wrap; gap:6px; }
+  .picks input { position:absolute; opacity:0; pointer-events:none; }
+  .picks label { margin:0 !important; padding:8px 12px; border-radius:999px; background:var(--tile); color:var(--ink) !important; font-weight:600; font-size:14px; cursor:pointer; }
+  .picks input:checked + label { background:var(--strong); color:var(--on-strong) !important; }
+  .picks input:focus-visible + label { outline:3px solid var(--ink); }
+  /* Farbe pro Person: --c = Jason, Michelle oder beide (halb/halb) */
+  .w-jason { --c:var(--jason); } .w-michelle { --c:var(--michelle); } .w-both { --c:linear-gradient(var(--jason) 50%, var(--michelle) 50%); }
+  .ev::before { content:''; position:absolute; left:0; top:10px; bottom:10px; width:5px; border-radius:0 5px 5px 0; background:var(--c); }
+  .w-jason .date b { color:var(--jason); } .w-michelle .date b { color:var(--michelle); }
+  .legend { display:flex; gap:14px; margin:10px 22px 0; font-size:13.5px; color:var(--soft); }
+  .legend i, .dt { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--c); vertical-align:middle; margin-right:5px; }
+  .dt.todo { background:none; border:2px solid var(--soft); width:8px; height:8px; }
+  /* Kalender-Ansichten */
+  .calbar { display:flex; align-items:center; gap:8px; margin:12px 14px 0; }
+  .calbar .seg { flex:1; }
+  .calnav { display:flex; align-items:center; justify-content:space-between; margin:12px 14px 4px; }
+  .calnav b { font-size:19px; }
+  .calnav button { border:0; background:var(--paper); color:var(--ink); border-radius:999px; min-width:40px; height:40px; font-size:20px; font-weight:700; cursor:pointer; }
+  .calnav .today-btn { font-size:14px; padding:0 14px; }
+  .month { margin:0 14px; background:var(--paper); border-radius:var(--r-lg); padding:8px; display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+  .month .wd { text-align:center; font-size:12px; color:var(--soft); font-weight:600; padding:4px 0; }
+  .month button { border:0; background:none; color:var(--ink); border-radius:12px; min-height:50px; padding:4px 0; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; font:inherit; }
+  .month button.out { color:var(--soft); opacity:.45; }
+  .month button .n { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:15px; }
+  .month button.today .n { background:var(--bad); color:#fff; }
+  .month button.sel { background:var(--tile); }
+  .month button .dots { display:flex; gap:2px; height:9px; }
+  .month .dt { width:7px; height:7px; margin:0; } .month .dt.todo { width:5px; height:5px; }
+  .dayhead { font-size:15px; font-weight:700; color:var(--ink); margin:18px 22px 8px; }
+  .dayhead.today { color:var(--bad); }
+  .dayhead.past, .list.past { opacity:.55; }
+  .timeline { position:relative; margin:0 14px; background:var(--paper); border-radius:var(--r-lg); }
+  .timeline .hr { height:48px; border-top:1px solid var(--line); font-size:12px; color:var(--soft); padding:2px 0 0 10px; }
+  .timeline .hr:first-child { border-top:0; }
+  .timeline .blk { position:absolute; border:0; text-align:left; border-radius:10px; padding:5px 8px 5px 11px; overflow:hidden; cursor:pointer; font:inherit; font-size:13.5px;
+                   background:var(--tile); color:var(--ink); }
+  .timeline .blk::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--c); }
+  .timeline .now { position:absolute; left:0; right:0; height:2px; background:var(--bad); }
+  .emojis { display:flex; gap:6px; overflow-x:auto; padding:2px 2px 6px; scrollbar-width:none; }
+  .emojis label { flex:none; margin:0 !important; width:44px; height:44px; border-radius:12px; background:var(--tile); display:grid; place-items:center;
+                  font-size:22px; cursor:pointer; color:var(--ink) !important; font-weight:700; }
+  .emojis label.auto { font-size:12px; }
+  .emojis input:checked + label { box-shadow:0 0 0 2.5px var(--ink) inset; }
+  .actions { display:flex; justify-content:space-between; align-items:center; margin-top:22px; }
+  .history { margin:16px 0 0; padding:0; list-style:none; font-size:14px; color:var(--soft); }
+  .history li { padding:3px 0; }
+
+  /* Einstellungen */
+  .set { margin:0 14px; padding:6px 16px 16px; background:var(--paper); border-radius:var(--r-lg); }
+  .set + .set { margin-top:12px; }
+  .budget { display:flex; align-items:center; gap:10px; margin-top:10px; }
+  .budget span { flex:1; }
+  .budget input { width:110px; text-align:right; }
+
+  /* Tabs */
+  nav { position:fixed; left:0; right:0; bottom:0; z-index:10; display:flex; background:color-mix(in srgb, var(--paper) 92%, transparent);
+        backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+  nav button { flex:1; background:none; border:0; color:var(--soft); padding:9px 0 10px; font-size:11.5px; font-weight:600; cursor:pointer; }
+  nav svg { display:block; margin:0 auto 3px; width:25px; height:25px; stroke:currentColor; stroke-width:1.9; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  nav button.on { color:var(--ink); }
+
+  .center { max-width:420px; margin:18vh auto 0; padding:0 24px; }
+  .center p { color:var(--soft); }
+  /* Wer bist du? (Start und Wechseln) */
+  #pick { position:fixed; inset:0; z-index:40; background:var(--bg); margin:0; max-width:none; padding:18vh 24px 0; text-align:center; }
+  #pick h1 { font-size:40px; }
+  .who-pick { display:flex; gap:14px; justify-content:center; margin:26px 0 18px; }
+  .who-pick button { flex:1; max-width:170px; border:0; border-radius:var(--r-lg); background:var(--paper); color:var(--ink); padding:22px 10px 18px;
+                     font:inherit; font-size:19px; font-weight:700; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:12px;
+                     box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .who-pick button.me { box-shadow:0 0 0 3px var(--ink); }
+  .who-pick .dot { width:84px; height:84px; font-size:44px; border:0; margin:0; }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+
+<section id="nokey" class="center hidden">
+  <h1>Wir zwei</h1>
+  <p id="nokeyMsg">Öffne die App über euren Link.</p>
+</section>
+
+<section id="pick" class="center hidden">
+  <h1>Wir zwei</h1>
+  <p>Wer bist du?</p>
+  <div class="who-pick">
+    <button data-me="jason"><span class="dot jason" aria-hidden="true"></span>Jason</button>
+    <button data-me="michelle"><span class="dot michelle" aria-hidden="true">🐶</span>Michelle</button>
+  </div>
+  <p class="sub">Wird auf diesem Handy gemerkt. Wechseln kannst du jederzeit oben rechts oder unter Mehr.</p>
+  <button class="linkbtn hidden" id="pickCancel">Abbrechen</button>
+</section>
+
+<main id="main" class="hidden">
+  <!-- To-dos -->
+  <section data-tab="todos">
+    <div class="top"><div><h1>To-dos</h1><p class="sub" id="todoSub"></p></div><div class="pair" data-pair></div></div>
+    <h2>Offen</h2>
+    <ul class="list" id="todoOpen"></ul>
+    <p class="empty hidden" id="todoEmpty">Alles erledigt. Mit + kommt Neues dazu.</p>
+    <h2 id="hMissed" class="c-bad">Verpasst</h2>
+    <ul class="list" id="todoMissed"></ul>
+    <h2 id="hSoon">Demnächst</h2>
+    <ul class="list" id="todoSoon"></ul>
+    <h2 id="hDone">Erledigt</h2>
+    <ul class="list" id="todoDone"></ul>
+    <p class="empty" id="todoKeep" style="font-size:13.5px"></p>
+  </section>
+
+  <!-- Einkauf: Übersicht -->
+  <section data-tab="einkauf" class="hidden">
+    <div id="shopOverview">
+      <div class="top"><div><h1>Einkauf</h1><p class="sub" id="shopSub"></p></div><div class="pair" data-pair></div></div>
+      <ul class="list plain" id="shopLists" style="margin-top:14px"></ul>
+      <p class="empty hidden" id="shopEmpty">Noch kein Einkauf. Mit + legst du einen an, z. B. «Dienstagseinkauf».</p>
+    </div>
+    <div id="shopDetail" class="hidden">
+      <button class="back" id="shopBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button>
+      <div class="top" style="padding-top:8px"><div><h1 id="listTitle"></h1><p class="sub" id="listSub"></p></div></div>
+      <form class="quick" id="itemForm">
+        <input class="field" name="text" placeholder="z. B. Brot, Zimt, Milch" autocomplete="off" required>
+        <button class="btn" aria-label="Hinzufügen" style="font-size:24px;padding:0 18px">+</button>
+      </form>
+      <ul class="list plain" id="itemList"></ul>
+      <div style="padding:10px 22px; display:flex; justify-content:space-between">
+        <button class="linkbtn" id="listRename">Umbenennen</button>
+        <button class="linkbtn danger" id="listDelete">Einkauf löschen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Kalender -->
+  <section data-tab="termine" class="hidden">
+    <div class="top"><div><h1>Kalender</h1><p class="sub" id="calSub"></p></div><div class="pair" data-pair></div></div>
+    <div class="calbar">
+      <div class="seg" id="calViewSeg">
+        <input type="radio" name="calv" id="cv4" value="day"><label for="cv4">Tag</label>
+        <input type="radio" name="calv" id="cv3" value="week"><label for="cv3">Woche</label>
+        <input type="radio" name="calv" id="cv2" value="month"><label for="cv2">Monat</label>
+        <input type="radio" name="calv" id="cv1" value="list"><label for="cv1">Liste</label>
+      </div>
+    </div>
+    <div class="legend"><span><i class="w-jason"></i>Jason</span><span><i class="w-michelle"></i>Michelle</span><span><i class="w-both"></i>Beide</span><span><i class="dt todo"></i>Frist</span></div>
+    <div id="calNav" class="calnav hidden">
+      <button id="calPrev" aria-label="Zurück">‹</button>
+      <b id="calTitle"></b>
+      <span><button class="today-btn" id="calToday">Heute</button> <button id="calNext" aria-label="Weiter">›</button></span>
+    </div>
+    <div id="calMonth" class="month hidden"></div>
+    <div id="calTimeline" class="timeline hidden"></div>
+    <div id="calAgenda"></div>
+    <div id="calListView">
+      <ul class="list plain" id="calList" style="margin-top:14px"></ul>
+      <p class="empty hidden" id="calEmpty">Keine Termine. Mit + trägst du einen ein.</p>
+      <h2 id="hCalDone">Vorbei</h2>
+      <ul class="list plain" id="calDone"></ul>
+    </div>
+  </section>
+
+  <!-- Geld -->
+  <section data-tab="ausgaben" class="hidden">
+    <div class="top"><div><h1>Geld</h1></div><div class="pair" data-pair></div></div>
+    <div class="month"><button id="mPrev" aria-label="Vormonat">‹</button><b id="mName"></b><button id="mNext" aria-label="Nächster Monat">›</button></div>
+    <div class="hero">
+      <div class="big" id="mTotal"></div>
+      <p id="mTotalSub"></p>
+      <div class="meter" id="mMeter"></div>
+    </div>
+    <h2>Pro Kategorie</h2>
+    <div class="list" id="catStats" style="padding:0"></div>
+    <h2>Ausgaben im Monat</h2>
+    <ul class="list" id="moneyList"></ul>
+    <p class="empty hidden" id="moneyEmpty">In diesem Monat noch nichts. Mit + trägst du eine Ausgabe ein.</p>
+  </section>
+
+  <!-- Mehr -->
+  <section data-tab="mehr" class="hidden">
+    <div class="top"><div><h1>Mehr</h1><p class="sub">Du bist <b id="meName"></b>. <button class="linkbtn" id="switchMe" style="padding:0;color:var(--ink);text-decoration:underline">Wechseln</button></p></div><div class="pair" data-pair></div></div>
+    <div class="set">
+      <label class="lbl">Darstellung</label>
+      <div class="seg" id="themeSeg">
+        <input type="radio" name="theme" id="t1" value="light"><label for="t1">Hell</label>
+        <input type="radio" name="theme" id="t2" value="dark"><label for="t2">Dunkel</label>
+        <input type="radio" name="theme" id="t3" value="auto"><label for="t3">Wie iPhone</label>
+      </div>
+    </div>
+    <div class="set">
+      <label class="lbl">Mitteilungen</label>
+      <p style="margin:0 0 12px">Bekomm eine Mitteilung, wenn der andere etwas erledigt oder einkauft, und die Erinnerungen, die bei To-dos und Terminen eingestellt sind (um 08:00 Uhr).</p>
+      <button class="btn" id="pushBtn">Mitteilungen einschalten</button>
+      <p class="sub" id="pushMsg"></p>
+      <label class="lbl">Wochenvorschau für mich, montags 08:00</label>
+      <div class="seg" id="weeklySeg">
+        <input type="radio" name="weekly" id="wk1" value="on"><label for="wk1">An</label>
+        <input type="radio" name="weekly" id="wk0" value="off"><label for="wk0">Aus</label>
+      </div>
+      <p class="sub" style="font-size:13.5px">Eine Push mit allen Terminen und Fristen der Woche, die dich betreffen.</p>
+    </div>
+    <div class="set">
+      <label class="lbl">Budget pro Monat (CHF)</label>
+      <div id="budgetInputs"></div>
+      <p class="sub" style="font-size:13.5px">0 heisst: kein Budget für diese Kategorie. Gilt für euch beide.</p>
+    </div>
+    <div class="set">
+      <label class="lbl">Erledigtes automatisch löschen nach</label>
+      <div class="seg" id="keepSeg">
+        <input type="radio" name="keep" id="k1" value="1"><label for="k1">1 Tag</label>
+        <input type="radio" name="keep" id="k3" value="3"><label for="k3">3 Tagen</label>
+        <input type="radio" name="keep" id="k7" value="7"><label for="k7">7 Tagen</label>
+        <input type="radio" name="keep" id="k30" value="30"><label for="k30">30 Tagen</label>
+      </div>
+      <p class="sub" style="font-size:13.5px">Betrifft einmalige erledigte To-dos und fertige Einkäufe. Vergangene Termine verschwinden am Monatsende. Ausgaben bleiben für die Statistik.</p>
+    </div>
+  </section>
+
+  <button class="fab" id="fab" aria-label="Neu">+</button>
+
+  <nav>
+    <button data-go="todos" class="on"><svg viewBox="0 0 24 24"><path d="M4 6.5l2 2 3.5-4M4 16.5l2 2 3.5-4M13 7h7M13 17h7"/></svg>To-dos</button>
+    <button data-go="einkauf"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.3 11.2a1 1 0 0 1-1 .8H7.3a1 1 0 0 1-1-.8L5 8zM9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Einkauf</button>
+    <button data-go="termine"><svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>Kalender</button>
+    <button data-go="ausgaben"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="11.5" rx="2.5"/><circle cx="12" cy="12.2" r="2.6"/></svg>Geld</button>
+    <button data-go="mehr"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M6 18l1.6-1.6M16.4 7.6L18 6"/></svg>Mehr</button>
+  </nav>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<form class="sheet" id="sheet" aria-modal="true" role="dialog" aria-labelledby="sheetTitle">
+  <div class="grab"></div>
+  <h3 id="sheetTitle"></h3>
+
+  <label for="fText" id="fTextLabel">Titel</label>
+  <input class="field" id="fText" name="text" autocomplete="off" required>
+
+  <div data-for="todos">
+    <label>Symbol</label>
+    <div class="emojis" id="emojiPick"></div>
+  </div>
+  <div data-for="einkauf">
+    <label for="fItems">Was brauchen wir?</label>
+    <textarea class="field" id="fItems" name="items" placeholder="Brot, Zimt, Milch, Äpfel, Parmesan"></textarea>
+  </div>
+  <div data-for="termine">
+    <label for="fPlace">Ort (optional)</label>
+    <input class="field" id="fPlace" name="place" autocomplete="off" placeholder="z. B. Coiffeur Bahnhofstrasse, Zürich">
+  </div>
+  <div data-for="ausgaben" id="fromListBox">
+    <label for="fFromList">Aus einem Einkauf übernehmen (optional)</label>
+    <select class="field" id="fFromList" name="fromList"></select>
+  </div>
+  <div data-for="todos termine ausgaben">
+    <label for="fNote" id="fNoteLabel">Beschreibung (optional)</label>
+    <textarea class="field" id="fNote" name="note"></textarea>
+  </div>
+  <div data-for="todos">
+    <label>Wiederholen</label>
+    <div class="seg five">
+      <input type="radio" name="repeat" id="r0" value=""><label for="r0">Einmal</label>
+      <input type="radio" name="repeat" id="r1" value="day"><label for="r1">Täglich</label>
+      <input type="radio" name="repeat" id="r2" value="week"><label for="r2">Wöchentl.</label>
+      <input type="radio" name="repeat" id="r3" value="month"><label for="r3">Monatl.</label>
+      <input type="radio" name="repeat" id="r4" value="year"><label for="r4">Jährlich</label>
+    </div>
+    <div data-rep="day" class="inline">Alle
+      <select class="field" name="every" aria-label="Alle wie viele Tage">
+        <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+        <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="10">10</option><option value="14">14</option>
+      </select> Tage</div>
+    <div data-rep="week" class="inline">
+      <select class="field" name="timesW" aria-label="Wie oft pro Woche">
+        <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option>
+      </select> × pro Woche, fällig bis
+      <select class="field" name="dlW" aria-label="Fällig bis Wochentag">
+        <option value="1">Mo</option><option value="2">Di</option><option value="3">Mi</option><option value="4">Do</option><option value="5">Fr</option><option value="6">Sa</option><option value="7">So</option>
+      </select></div>
+    <div data-rep="month" class="inline">
+      <select class="field" name="timesM" aria-label="Wie oft pro Monat">
+        <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+      </select> × pro Monat, fällig bis
+      <select class="field" name="dlM" aria-label="Fällig bis Tag im Monat" id="dlM"></select></div>
+    <div data-rep="year" class="inline">Jedes Jahr fällig bis
+      <select class="field" name="dlYd" aria-label="Tag" id="dlYd"></select>
+      <select class="field" name="dlYm" aria-label="Monat" id="dlYm"></select></div>
+    <label for="fDue" id="fDueLabel">Fällig am (optional)</label>
+    <input class="field" id="fDue" name="due" type="date">
+  </div>
+  <div data-for="termine">
+    <label for="fWhen">Wann</label>
+    <input class="field" id="fWhen" name="when" type="datetime-local">
+    <label for="fEnd">Bis (optional)</label>
+    <input class="field" id="fEnd" name="endTime" type="time">
+    <label>Wiederholen</label>
+    <div class="seg five">
+      <input type="radio" name="trep" id="tr0" value=""><label for="tr0">Einmal</label>
+      <input type="radio" name="trep" id="tr3" value="week"><label for="tr3">Wöchentl.</label>
+      <input type="radio" name="trep" id="tr1" value="month"><label for="tr1">Monatl.</label>
+      <input type="radio" name="trep" id="tr2" value="year"><label for="tr2">Jährlich</label>
+      <input type="radio" name="trep" id="tr4" value="custom"><label for="tr4">Eigene</label>
+    </div>
+    <div class="inline hidden" id="tCustom">Alle
+      <select class="field" name="tEvery" aria-label="Alle wie viele"></select>
+      <select class="field" name="tUnit" aria-label="Einheit">
+        <option value="day">Tage</option><option value="week">Wochen</option><option value="month">Monate</option><option value="year">Jahre</option>
+      </select></div>
+  </div>
+  <div data-for="todos termine">
+    <label>Für wen</label>
+    <div class="seg">
+      <input type="radio" name="who" id="w0" value="both"><label for="w0">Beide</label>
+      <input type="radio" name="who" id="w1" value="jason"><label for="w1">Jason</label>
+      <input type="radio" name="who" id="w2" value="michelle"><label for="w2">Michelle</label>
+    </div>
+    <label>Erinnern per Push</label>
+    <div class="picks" id="remindPick"></div>
+    <p class="sub" id="remindHint" style="font-size:13.5px"></p>
+  </div>
+  <div data-for="ausgaben">
+    <label for="fAmount">Betrag in CHF</label>
+    <input class="field" id="fAmount" name="amount" type="number" inputmode="decimal" step="0.05" min="0.05">
+    <label>Kategorie</label>
+    <div class="seg" id="catSeg"></div>
+    <label for="fDate">Datum</label>
+    <input class="field" id="fDate" name="date" type="date">
+  </div>
+
+  <ul class="history" id="history"></ul>
+  <div class="actions">
+    <button type="button" class="btn danger" id="sheetDelete">Löschen</button>
+    <span><button type="button" class="btn ghost" id="sheetCancel">Abbrechen</button> <button class="btn" id="sheetSave">Speichern</button></span>
+  </div>
+</form>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
